@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Icon, type IconName } from './Icon';
+import { isPromptWithinLimit, PROMPT_MAX_LENGTH } from '../utils/promptValidation';
 
 interface PromptInputProps {
   onGenerate: (prompt: string) => void;
@@ -18,10 +19,11 @@ const EXAMPLES: { label: string; icon: IconName; prompt: string }[] = [
 export function PromptInput({ onGenerate, isLoading }: PromptInputProps) {
   const [prompt, setPrompt] = useState('');
   const promptField = useRef<HTMLTextAreaElement>(null);
+  const isPromptValid = isPromptWithinLimit(prompt);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (prompt.trim() && !isLoading) {
+    if (prompt.trim() && isPromptValid && !isLoading) {
       onGenerate(prompt.trim());
     }
   };
@@ -41,6 +43,8 @@ export function PromptInput({ onGenerate, isLoading }: PromptInputProps) {
         <textarea
           ref={promptField}
           aria-labelledby="prompt-title"
+          aria-describedby="prompt-length"
+          maxLength={PROMPT_MAX_LENGTH}
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           placeholder="예: 고객 목록 테이블 위에 들어갈 검색 필터 바를 만들어줘. 상태, 담당자, 날짜 범위 필터가 필요해."
@@ -53,8 +57,9 @@ export function PromptInput({ onGenerate, isLoading }: PromptInputProps) {
           }}
         />
         <div className="prompt-actions">
+          <span id="prompt-length" aria-live="polite">{prompt.length}/{PROMPT_MAX_LENGTH}</span>
           <span className="keyboard-hint" aria-hidden="true"><kbd>Ctrl / ⌘</kbd><kbd>Enter</kbd></span>
-          <button type="submit" className="btn-generate" disabled={!prompt.trim() || isLoading}>
+          <button type="submit" className="btn-generate" disabled={!prompt.trim() || !isPromptValid || isLoading}>
             <Icon name="sparkles" />
             {isLoading ? '생성 중...' : '컴포넌트 생성'}
           </button>
