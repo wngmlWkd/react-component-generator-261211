@@ -25,7 +25,7 @@ function App() {
     anthropic: false,
     google: false,
   });
-  const { components, isLoading, error, generate, removeComponent, clearAll } =
+  const { components, pendingComponent, isLoading, error, generate, removeComponent, clearAll } =
     useComponentGenerator();
 
   useEffect(() => {
@@ -189,13 +189,14 @@ function App() {
           )}
 
           <div className="results-grid">
-            {components.map((component) => (
+            {(pendingComponent ? [pendingComponent, ...components] : components).map((component) => (
               <ComponentCard
                 key={component.id}
                 component={component}
                 onRemove={removeComponent}
                 onRegenerate={handleGenerate}
                 isLoading={isLoading}
+                isStreaming={component.id === pendingComponent?.id}
               />
             ))}
           </div>
