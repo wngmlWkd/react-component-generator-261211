@@ -9,12 +9,14 @@ interface ComponentCardProps {
   onRemove: (id: string) => void;
   onRegenerate: (prompt: string) => void;
   isLoading: boolean;
+  isStreaming: boolean;
 }
 
 type Tab = 'preview' | 'code';
 
-export function ComponentCard({ component, onRemove, onRegenerate, isLoading }: ComponentCardProps) {
-  const [activeTab, setActiveTab] = useState<Tab>('preview');
+export function ComponentCard({ component, onRemove, onRegenerate, isLoading, isStreaming }: ComponentCardProps) {
+  const [selectedTab, setSelectedTab] = useState<Tab>('preview');
+  const activeTab = isStreaming ? 'code' : selectedTab;
   const [previewKey, setPreviewKey] = useState(0);
   const createdAt = component.createdAt.toLocaleTimeString('ko-KR', {
     hour: '2-digit',
@@ -32,6 +34,7 @@ export function ComponentCard({ component, onRemove, onRegenerate, isLoading }: 
           <button
             className="btn-refresh"
             onClick={() => setPreviewKey((k) => k + 1)}
+            disabled={isStreaming}
             title="미리보기 새로고침"
             aria-label="미리보기 새로고침"
           >
@@ -47,6 +50,7 @@ export function ComponentCard({ component, onRemove, onRegenerate, isLoading }: 
           <button
             className="btn-remove"
             onClick={() => onRemove(component.id)}
+            disabled={isStreaming}
           >
             <Icon name="trash" /> 삭제
           </button>
@@ -55,14 +59,16 @@ export function ComponentCard({ component, onRemove, onRegenerate, isLoading }: 
       <div className="card-tabs">
         <button
           className={`tab ${activeTab === 'preview' ? 'tab--active' : ''}`}
-          onClick={() => setActiveTab('preview')}
+          onClick={() => setSelectedTab('preview')}
+          disabled={isStreaming}
           aria-pressed={activeTab === 'preview'}
         >
           <Icon name="eye" /> 미리보기
         </button>
         <button
           className={`tab ${activeTab === 'code' ? 'tab--active' : ''}`}
-          onClick={() => setActiveTab('code')}
+          onClick={() => setSelectedTab('code')}
+          disabled={isStreaming}
           aria-pressed={activeTab === 'code'}
         >
           <Icon name="code" /> 코드
@@ -72,7 +78,7 @@ export function ComponentCard({ component, onRemove, onRegenerate, isLoading }: 
         {activeTab === 'preview' ? (
           <LivePreview key={previewKey} code={component.code} />
         ) : (
-          <CodeView code={component.code} />
+          <CodeView code={component.code} isStreaming={isStreaming} />
         )}
       </div>
     </div>
