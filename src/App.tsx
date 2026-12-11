@@ -4,6 +4,7 @@ import { ComponentCard } from './components/ComponentCard';
 import { Icon } from './components/Icon';
 import { useComponentGenerator } from './hooks/useComponentGenerator';
 import type { Provider } from './types';
+import { loadPersistedValue, savePersistedValue } from './utils/persistence';
 import './App.css';
 
 const PROVIDER_CONFIG = {
@@ -12,15 +13,24 @@ const PROVIDER_CONFIG = {
 } as const;
 
 function App() {
-  const [apiKey, setApiKey] = useState('');
+  const [savedSettings, setSavedSettings] = useState(() =>
+    loadPersistedValue(window.localStorage, 'react-component-generator:settings', {
+      apiKey: '',
+      provider: 'google' as Provider,
+    }),
+  );
+  const { apiKey, provider } = savedSettings;
   const [showKey, setShowKey] = useState(false);
-  const [provider, setProvider] = useState<Provider>('google');
   const [envKeys, setEnvKeys] = useState<Record<Provider, boolean>>({
     anthropic: false,
     google: false,
   });
   const { components, isLoading, error, generate, removeComponent, clearAll } =
     useComponentGenerator();
+
+  useEffect(() => {
+    savePersistedValue(window.localStorage, 'react-component-generator:settings', savedSettings);
+  }, [savedSettings]);
 
   useEffect(() => {
     fetch('/api/config')
@@ -40,8 +50,7 @@ function App() {
   };
 
   const handleProviderChange = (newProvider: Provider) => {
-    setProvider(newProvider);
-    setApiKey('');
+    setSavedSettings((current) => ({ ...current, provider: newProvider }));
   };
 
   const activeProvider = PROVIDER_CONFIG[provider].label;
@@ -118,7 +127,7 @@ function App() {
                   id="api-key"
                   type={showKey ? 'text' : 'password'}
                   value={apiKey}
-                  onChange={(e) => setApiKey(e.target.value)}
+                  onChange={(e) => setSavedSettings((current) => ({ ...current, apiKey: e.target.value }))}
                   placeholder={
                     hasEnvKey
                       ? '서버 키 사용 중'
