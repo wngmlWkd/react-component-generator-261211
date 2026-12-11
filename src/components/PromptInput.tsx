@@ -1,6 +1,10 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { Icon, type IconName } from './Icon';
 import { isPromptWithinLimit, PROMPT_MAX_LENGTH } from '../utils/promptValidation';
+import { loadPersistedValue, savePersistedValue } from '../utils/persistence';
+
+const PROMPT_HISTORY_KEY = 'react-component-generator:prompt-history';
+const PROMPT_HISTORY_LIMIT = 10;
 
 interface PromptInputProps {
   onGenerate: (prompt: string) => void;
@@ -18,12 +22,22 @@ const EXAMPLES: { label: string; icon: IconName; prompt: string }[] = [
 
 export function PromptInput({ onGenerate, isLoading }: PromptInputProps) {
   const [prompt, setPrompt] = useState('');
+  const [promptHistory, setPromptHistory] = useState(() =>
+    loadPersistedValue<string[]>(window.localStorage, PROMPT_HISTORY_KEY, []),
+  );
   const promptField = useRef<HTMLTextAreaElement>(null);
   const isPromptValid = isPromptWithinLimit(prompt);
+
+  useEffect(() => {
+    savePersistedValue(window.localStorage, PROMPT_HISTORY_KEY, promptHistory);
+  }, [promptHistory]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (prompt.trim() && isPromptValid && !isLoading) {
+      setPromptHistory((history) =>
+        [prompt.trim(), ...history.filter((item) => item !== prompt.trim())].slice(0, PROMPT_HISTORY_LIMIT),
+      );
       onGenerate(prompt.trim());
     }
   };
@@ -66,6 +80,16 @@ export function PromptInput({ onGenerate, isLoading }: PromptInputProps) {
         </div>
       </form>
       <div className="prompt-examples">
+        {promptHistory.length > 0 && (
+          <>
+            <span className="examples-label">최근 프롬프트</span>
+            {promptHistory.map((item) => (
+              <button key={item} className="example-chip" onClick={() => handleExampleClick(item)} type="button">
+                {item}
+              </button>
+            ))}
+          </>
+        )}
         <span className="examples-label">예시 프롬프트</span>
         {EXAMPLES.map(({ label, icon, prompt }) => (
           <button
